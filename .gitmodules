@@ -1,0 +1,7 @@
+[submodule "src/vrx"]
+	path = src/vrx
+	url = git@github.com:erikplol/vrx.git
+	branch = blueboat-tuning
+[submodule "src/encinowaves"]
+	path = src/encinowaves
+	url = git@github.com:HonuRobotics/encinowaves.git
