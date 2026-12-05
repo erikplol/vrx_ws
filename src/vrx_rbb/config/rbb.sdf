@@ -1,0 +1,437 @@
+<?xml version="1.0"?>
+<!--
+  The RBB 6.5 m as spawned by rbb.launch.xml: the rbb_6m5 model plus
+  ground-truth odometry, joint states, IMU, magnetometer, GPS, a
+  VLP-16 lidar and the pan-tilt (PTZ) camera, under the
+  fixed name "rbb" so the topics in rbb_bridge.yaml are stable.
+
+  Sensor models (noise, rates, masses) follow the BlueBoat's
+  vrx_bringup/config/blueboat.sdf, which follows the osrf/vrx WAM-V.
+  The GPS sits where the hull GLB models it, on the T-top roof; the
+  Velodyne VLP-16 lidar hangs under the roof's front edge; the IMU is a
+  placeholder at the CG. Keep the poses in
+  urdf/rbb.urdf in sync with the poses here.
+
+  FRAMES: the hull's bow is at +X (REP-103), so no sensor needs the BlueBoat's
+  yaw-by-pi correction.
+
+  merge="true" folds the model's links, joints and plugins into this one.
+  The spawn name (-name in the launch) overrides "rbb" below; keep it, the
+  bridge config and the frame_prefix in rbb.launch.xml in sync.
+-->
+<sdf version="1.12">
+  <model name="rbb">
+    <include merge="true">
+      <uri>model://rbb_6m5</uri>
+    </include>
+
+    <!-- Ground truth: odometry + odom -> base_link TF. -->
+    <plugin
+      filename="gz-sim-odometry-publisher-system"
+      name="gz::sim::systems::OdometryPublisher">
+      <dimensions>3</dimensions>
+      <odom_frame>rbb/odom</odom_frame>
+      <robot_base_frame>rbb/base_link</robot_base_frame>
+      <odom_publish_frequency>50</odom_publish_frequency>
+    </plugin>
+
+    <!-- Actual steering angle, propeller speed and PTZ pan/tilt, bridged
+         to /rbb/joint_states (robot_state_publisher turns the PTZ angles
+         into TF). -->
+    <plugin
+      filename="gz-sim-joint-state-publisher-system"
+      name="gz::sim::systems::JointStatePublisher">
+      <joint_name>engine_steer_joint</joint_name>
+      <joint_name>propeller_joint</joint_name>
+      <joint_name>ptz_pan_joint</joint_name>
+      <joint_name>ptz_tilt_joint</joint_name>
+    </plugin>
+
+    <!-- open_water.sdf loads the Imu, Magnetometer and Sensors systems but
+         not NavSat. This processes every navsat sensor in the world: if the
+         world (or another spawned boat, e.g. the BlueBoat) already loads it,
+         remove this block. -->
+    <plugin
+      filename="gz-sim-navsat-system"
+      name="gz::sim::systems::NavSat">
+    </plugin>
+
+    <!-- ============================ IMU =============================== -->
+    <!-- At the CG (base_link origin), just above the waterline. -->
+    <link name="imu_link">
+      <pose>0 0 0.3 0 0 0</pose>
+      <inertial>
+        <mass>0.1</mass>
+        <inertia>
+          <ixx>0.00000542</ixx><iyy>0.00002104</iyy><izz>0.00002604</izz>
+          <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz>
+        </inertia>
+      </inertial>
+      <visual name="imu_visual">
+        <geometry><box><size>0.05 0.025 0.005</size></box></geometry>
+        <material><ambient>1 0 0 1</ambient><diffuse>1 0 0 1</diffuse></material>
+      </visual>
+
+      <sensor name="imu_sensor" type="imu">
+        <always_on>true</always_on>
+        <update_rate>100</update_rate>
+        <topic>/rbb/sensors/imu/imu/data</topic>
+        <frame_id>rbb/imu_link</frame_id>
+        <imu>
+          <angular_velocity>
+            <x>
+              <noise type="gaussian">
+                <mean>0</mean>
+                <stddev>0.009</stddev>
+                <bias_mean>0.00075</bias_mean>
+                <bias_stddev>0.005</bias_stddev>
+                <dynamic_bias_stddev>0.00002</dynamic_bias_stddev>
+                <dynamic_bias_correlation_time>400.0</dynamic_bias_correlation_time>
+                <precision>0.00025</precision>
+              </noise>
+            </x>
+            <y>
+              <noise type="gaussian">
+                <mean>0</mean>
+                <stddev>0.009</stddev>
+                <bias_mean>0.00075</bias_mean>
+                <bias_stddev>0.005</bias_stddev>
+                <dynamic_bias_stddev>0.00002</dynamic_bias_stddev>
+                <dynamic_bias_correlation_time>400.0</dynamic_bias_correlation_time>
+                <precision>0.00025</precision>
+              </noise>
+            </y>
+            <z>
+              <noise type="gaussian">
+                <mean>0</mean>
+                <stddev>0.009</stddev>
+                <bias_mean>0.00075</bias_mean>
+                <bias_stddev>0.005</bias_stddev>
+                <dynamic_bias_stddev>0.00002</dynamic_bias_stddev>
+                <dynamic_bias_correlation_time>400.0</dynamic_bias_correlation_time>
+                <precision>0.00025</precision>
+              </noise>
+            </z>
+          </angular_velocity>
+          <linear_acceleration>
+            <x>
+              <noise type="gaussian">
+                <mean>0</mean>
+                <stddev>0.021</stddev>
+                <bias_mean>0.05</bias_mean>
+                <bias_stddev>0.0075</bias_stddev>
+                <dynamic_bias_stddev>0.000375</dynamic_bias_stddev>
+                <dynamic_bias_correlation_time>175.0</dynamic_bias_correlation_time>
+                <precision>0.005</precision>
+              </noise>
+            </x>
+            <y>
+              <noise type="gaussian">
+                <mean>0</mean>
+                <stddev>0.021</stddev>
+                <bias_mean>0.05</bias_mean>
+                <bias_stddev>0.0075</bias_stddev>
+                <dynamic_bias_stddev>0.000375</dynamic_bias_stddev>
+                <dynamic_bias_correlation_time>175.0</dynamic_bias_correlation_time>
+                <precision>0.005</precision>
+              </noise>
+            </y>
+            <z>
+              <noise type="gaussian">
+                <mean>0</mean>
+                <stddev>0.021</stddev>
+                <bias_mean>0.05</bias_mean>
+                <bias_stddev>0.0075</bias_stddev>
+                <dynamic_bias_stddev>0.000375</dynamic_bias_stddev>
+                <dynamic_bias_correlation_time>175.0</dynamic_bias_correlation_time>
+                <precision>0.005</precision>
+              </noise>
+            </z>
+          </linear_acceleration>
+          <orientation_reference_frame>
+            <localization>ENU</localization>
+          </orientation_reference_frame>
+        </imu>
+      </sensor>
+
+      <sensor name="magnetometer" type="magnetometer">
+        <always_on>true</always_on>
+        <update_rate>50</update_rate>
+        <topic>/rbb/magnetic_field</topic>
+        <frame_id>rbb/imu_link</frame_id>
+        <magnetometer>
+          <x><noise type="gaussian"><mean>0</mean><stddev>1e-7</stddev></noise></x>
+          <y><noise type="gaussian"><mean>0</mean><stddev>1e-7</stddev></noise></y>
+          <z><noise type="gaussian"><mean>0</mean><stddev>1e-7</stddev></noise></z>
+        </magnetometer>
+      </sensor>
+    </link>
+    <joint name="imu_joint" type="fixed">
+      <parent>base_link</parent>
+      <child>imu_link</child>
+    </joint>
+
+    <!-- ============================ GPS =============================== -->
+    <!-- On the antenna puck on the T-top roof (port side), as placed in
+         the hull GLB. The mesh draws the antenna, so no visual here. -->
+    <link name="gps_link">
+      <pose>0.28 -0.5 2.18 0 0 0</pose>
+      <inertial>
+        <mass>1</mass>
+        <inertia>
+          <ixx>0.006458</ixx><iyy>0.006458</iyy><izz>0.01125</izz>
+          <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz>
+        </inertia>
+      </inertial>
+
+      <!-- No noise. For a realistic receiver add <navsat><position_sensing>
+           noise; its horizontal stddev is in DEGREES (1.5e-5 ~ 1.5 m). -->
+      <sensor name="navsat" type="navsat">
+        <always_on>1</always_on>
+        <update_rate>20</update_rate>
+        <topic>/rbb/sensors/gps/gps/fix</topic>
+        <frame_id>rbb/gps_link</frame_id>
+      </sensor>
+    </link>
+    <joint name="gps_joint" type="fixed">
+      <parent>base_link</parent>
+      <child>gps_link</child>
+    </joint>
+    <!-- ===================== 3D lidar (Velodyne VLP-16) ================ -->
+    <!-- Hung under the front edge of the T-top roof, on the centreline:
+         the roof plate ends at x 0.69 with its underside at z 2.05; the puck
+         (103 mm x 72 mm) hangs upright from a bracket with its top just
+         under the plate and its axis 6 cm ahead of the edge. Beam origin is
+         37.7 mm above the puck base (VLP-16 datasheet), level, +X ahead.
+         The CAD puck under the camera mount is removed from the hull mesh
+         (merge_glb.py - -drop velodyne) and drawn here instead.
+
+         Sensor model as upstream's 16_beam (osrf/vrx lidar.xacro), the same
+         as the BlueBoat's: 16 beams over +/-15 deg, 1875 samples per
+         revolution, 10 Hz, 0.1-130 m, 1 cm gaussian range noise.
+         visibility_mask 7 hides the water_surface visual (flag 8) and the
+         puck's own visuals (flag 16), so neither returns hits.
+
+         Coverage: the forward half (+/-90 deg from the bow) is clear. Aft,
+         the upward beams hit the roof underside and the downward beams the
+         console and T-top legs, so the rear sector is partly self-hits
+         (closest return ~0.2 m). Drop points inside the boat's box if they
+         matter. -->
+    <link name="lidar_link">
+      <pose>0.75 0 2.010 0 0 0</pose>
+      <inertial>
+        <!-- VLP-16: 0.83 kg, 103 mm x 72 mm cylinder. -->
+        <mass>0.83</mass>
+        <inertia>
+          <ixx>0.00091</ixx><iyy>0.00091</iyy><izz>0.0011</izz>
+          <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz>
+        </inertia>
+      </inertial>
+      <!-- Puck (base 37.7 mm below the beam origin) and the bracket plate
+           under the roof. Flag 16 is outside the lidar's visibility_mask. -->
+      <visual name="puck">
+        <pose>0 0 -0.0019 0 0 0</pose>
+        <geometry><cylinder><radius>0.0515</radius><length>0.0717</length></cylinder></geometry>
+        <material>
+          <ambient>0.75 0.75 0.75 1</ambient><diffuse>0.75 0.75 0.75 1</diffuse>
+          <specular>0.2 0.2 0.2 1</specular>
+        </material>
+        <visibility_flags>16</visibility_flags>
+      </visual>
+      <visual name="bracket">
+        <pose>-0.03 0 0.037 0 0 0</pose>
+        <geometry><box><size>0.13 0.10 0.006</size></box></geometry>
+        <material>
+          <ambient>0.1 0.1 0.1 1</ambient><diffuse>0.1 0.1 0.1 1</diffuse>
+        </material>
+        <visibility_flags>16</visibility_flags>
+      </visual>
+
+      <sensor name="lidar_sensor" type="gpu_lidar">
+        <always_on>true</always_on>
+        <update_rate>10</update_rate>
+        <!-- LaserScan here, 3D cloud on <topic>/points. -->
+        <topic>/rbb/sensors/lidars/lidar_sensor/scan</topic>
+        <frame_id>rbb/lidar_link</frame_id>
+        <lidar>
+          <visibility_mask>7</visibility_mask>
+          <scan>
+            <horizontal>
+              <samples>1875</samples>
+              <resolution>1</resolution>
+              <min_angle>-3.14159265</min_angle>
+              <max_angle>3.14159265</max_angle>
+            </horizontal>
+            <vertical>
+              <samples>16</samples>
+              <resolution>1</resolution>
+              <min_angle>-0.26179939</min_angle>
+              <max_angle>0.26179939</max_angle>
+            </vertical>
+          </scan>
+          <range>
+            <min>0.1</min>
+            <max>130</max>
+          </range>
+          <noise>
+            <type>gaussian</type>
+            <mean>0.0</mean>
+            <stddev>0.01</stddev>
+          </noise>
+        </lidar>
+      </sensor>
+    </link>
+    <joint name="lidar_joint" type="fixed">
+      <parent>base_link</parent>
+      <child>lidar_link</child>
+    </joint>
+
+    <!-- ======================= PTZ camera (pan-tilt) ===================== -->
+    <!-- GSH-T300C-HK225-RC dual-spectrum PTZ on the T-top roof (spec sheet
+         GSH-T300C_spec.pdf), as modelled in the hull GLB:
+         a fixed base, a yoke that pans about a vertical axis (x 0.441,
+         y 0.015) and two pods that tilt together about a horizontal axis at
+         z 2.390. Left (port) pod = thermal, not simulated yet; right
+         (starboard) pod = RGB, simulated below. The yoke and pods are cut
+         out of the hull mesh into ptz_pan.glb and ptz_tilt.glb (see the
+         README); their visual poses put the glTF origin back where the hull
+         mesh has it (-2.2, 0, -0.4 from base_link) relative to each link.
+
+         Commands, both absolute angles in radians, slewing at the spec's
+         preset speeds:
+           pan:  positive = turn LEFT (counter-clockwise from above).
+                 Continuous, no end stops (spec: 360 deg endless), and the
+                 angle is NOT wrapped: 6.2832 is one full turn left, and
+                 going from 6.2832 back to 0 turns a full turn right.
+                 100 deg/s.
+           tilt: positive = look UP, -90 to +90 deg. 60 deg/s.
+         Masses: the spec gives 10 kg with packaging; ~8 kg for the unit
+         is assumed, the fixed base's share is left out (it is part of the
+         hull), 4.5 kg pans and 2.5 kg tilts.
+         No zoom yet (the RGB is 25x optical, 57.6-2.5 deg): the camera is
+         fixed at the wide end. -->
+    <link name="ptz_pan_link">
+      <pose>0.441 0.015 2.299 0 0 0</pose>
+      <inertial>
+        <pose>0 0 0.08 0 0 0</pose>
+        <mass>4.5</mass>
+        <inertia>
+          <ixx>0.018</ixx><iyy>0.018</iyy><izz>0.014</izz>
+          <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz>
+        </inertia>
+      </inertial>
+      <visual name="yoke">
+        <pose>-2.641 -0.015 -2.699 1.5708 0 0</pose>
+        <geometry><mesh><uri>model://rbb_6m5/meshes/ptz_pan.glb</uri></mesh></geometry>
+      </visual>
+    </link>
+    <joint name="ptz_pan_joint" type="revolute">
+      <parent>base_link</parent>
+      <child>ptz_pan_link</child>
+      <axis>
+        <xyz>0 0 1</xyz>
+        <!-- +/-1e16 = no limits (continuous). -->
+        <limit>
+          <lower>-1e16</lower>
+          <upper>1e16</upper>
+          <effort>50</effort>
+          <velocity>1.75</velocity>
+        </limit>
+        <dynamics><damping>0.5</damping></dynamics>
+      </axis>
+    </joint>
+
+    <link name="ptz_tilt_link">
+      <pose>0.441 0.015 2.390 0 0 0</pose>
+      <inertial>
+        <mass>2.5</mass>
+        <inertia>
+          <ixx>0.010</ixx><iyy>0.007</iyy><izz>0.010</izz>
+          <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz>
+        </inertia>
+      </inertial>
+      <visual name="pods">
+        <pose>-2.641 -0.015 -2.790 1.5708 0 0</pose>
+        <geometry><mesh><uri>model://rbb_6m5/meshes/ptz_tilt.glb</uri></mesh></geometry>
+      </visual>
+
+      <!-- RGB camera at the right pod's lens (x 0.543, y -0.1365, z 2.390
+           on the boat), looking along +X. Horizontal FOV 57.6 deg (the
+           zoom's wide end). The spec gives no frame rate; 25 Hz is assumed
+           (its slowest shutter is 1/25 s).
+           Resolution: the real sensor is 2 MP 1/2.8" CMOS (1920x1080), but
+           the sim renders 1280x720 by default. A 1080p raw stream (6 MB a
+           frame) through the bridge slowed the sim to ~0.2x and delivered
+           ~2 frames/s (before config/fastdds_shm.xml); 720p costs almost
+           nothing. See docs/performance.md. The launch
+           rewrites these two numbers from camera_width/camera_height, so
+           keep them exactly 1280 and 720 here. -->
+      <sensor name="ptz_rgb" type="camera">
+        <pose>0.104 -0.1515 0 0 0 0</pose>
+        <always_on>true</always_on>
+        <update_rate>25</update_rate>
+        <topic>/rbb/sensors/cameras/ptz_rgb/image_raw</topic>
+        <frame_id>rbb/ptz_rgb_optical_frame</frame_id>
+        <camera>
+          <camera_info_topic>/rbb/sensors/cameras/ptz_rgb/camera_info</camera_info_topic>
+          <horizontal_fov>1.0053</horizontal_fov>
+          <image>
+            <width>1280</width>
+            <height>720</height>
+            <format>R8G8B8</format>
+          </image>
+          <clip>
+            <near>0.05</near>
+            <far>1000</far>
+          </clip>
+          <noise>
+            <type>gaussian</type>
+            <mean>0.0</mean>
+            <stddev>0.007</stddev>
+          </noise>
+        </camera>
+      </sensor>
+    </link>
+    <joint name="ptz_tilt_joint" type="revolute">
+      <parent>ptz_pan_link</parent>
+      <child>ptz_tilt_link</child>
+      <axis>
+        <!-- -Y so that positive = nose up. -->
+        <xyz>0 -1 0</xyz>
+        <limit>
+          <lower>-1.5708</lower>
+          <upper>1.5708</upper>
+          <effort>50</effort>
+          <velocity>1.1</velocity>
+        </limit>
+        <dynamics><damping>0.5</damping></dynamics>
+      </axis>
+    </joint>
+
+    <!-- Position control, slewing at up to 100 deg/s (pan) and 60 deg/s
+         (tilt), the spec's preset speeds. Gazebo topics:
+         /model/rbb/joint/ptz_{pan,tilt}_joint/0/cmd_pos -->
+    <plugin
+      filename="gz-sim-joint-position-controller-system"
+      name="gz::sim::systems::JointPositionController">
+      <joint_name>ptz_pan_joint</joint_name>
+      <use_velocity_commands>true</use_velocity_commands>
+      <p_gain>5.0</p_gain>
+      <i_gain>0</i_gain>
+      <d_gain>0</d_gain>
+      <cmd_max>1.745</cmd_max>
+      <cmd_min>-1.745</cmd_min>
+    </plugin>
+    <plugin
+      filename="gz-sim-joint-position-controller-system"
+      name="gz::sim::systems::JointPositionController">
+      <joint_name>ptz_tilt_joint</joint_name>
+      <use_velocity_commands>true</use_velocity_commands>
+      <p_gain>5.0</p_gain>
+      <i_gain>0</i_gain>
+      <d_gain>0</d_gain>
+      <cmd_max>1.047</cmd_max>
+      <cmd_min>-1.047</cmd_min>
+    </plugin>
+  </model>
+</sdf>

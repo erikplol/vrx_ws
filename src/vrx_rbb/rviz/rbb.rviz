@@ -1,0 +1,523 @@
+# vrx_rbb RViz: fixed frame map (nala2 localization). The sim tree
+# (rbb/odom -> rbb/base_link -> rbb/lidar_link ...) hangs under map through
+# nala2_localization rbb_localization.launch.py (static map -> rbb/odom,
+# identity: the localization's map origin is pinned to the world origin), so the hull model, raw gz lidar and ground truth track show
+# next to the stack's own outputs. Without the nala2 stack there is no map
+# frame: pick rbb/odom as Fixed Frame.
+Panels:
+- Class: rviz_common/Displays
+  Name: Displays
+  Help Height: 0
+  Property Tree Widget:
+    Expanded: null
+    Splitter Ratio: 0.5
+  Tree Height: 400
+- Class: rviz_common/Views
+  Name: Views
+  Expanded:
+  - /Current View1
+  Splitter Ratio: 0.5
+Visualization Manager:
+  Class: ''
+  Displays:
+  - Class: rviz_default_plugins/Grid
+    Name: Grid (10 m)
+    Enabled: true
+    Reference Frame: <Fixed Frame>
+    Plane: XY
+    Plane Cell Count: 20
+    Cell Size: 10
+    Line Style:
+      Line Width: 0.03
+      Value: Lines
+    Color: 160; 160; 164
+    Alpha: 0.4
+    Normal Cell Count: 0
+    Offset:
+      X: 0
+      Y: 0
+      Z: 0
+  - Class: rviz_default_plugins/RobotModel
+    Name: RBB
+    Enabled: true
+    Description Source: Topic
+    Description Topic:
+      Value: /robot_description
+      Depth: 1
+      Durability Policy: Transient Local
+      History Policy: Keep Last
+      Reliability Policy: Reliable
+    Visual Enabled: true
+    Collision Enabled: false
+    Alpha: 1
+    TF Prefix: rbb
+    Update Interval: 0
+  - Class: rviz_default_plugins/TF
+    Name: TF
+    Enabled: false
+    Show Arrows: false
+    Show Axes: true
+    Show Names: true
+    Marker Scale: 0.5
+    Update Interval: 0
+    Frame Timeout: 15
+    Frames:
+      All Enabled: true
+  - Class: rviz_default_plugins/Odometry
+    Name: Track (ground truth)
+    Enabled: true
+    Topic:
+      Value: /rbb/sensors/position/ground_truth_odometry
+      Depth: 5
+      Durability Policy: Volatile
+      History Policy: Keep Last
+      Reliability Policy: Reliable
+    Keep: 200
+    Position Tolerance: 1.5
+    Angle Tolerance: 1.0
+    Shape:
+      Value: Arrow
+      Color: 255; 170; 0
+      Alpha: 1
+      Shaft Length: 0.8
+      Shaft Radius: 0.06
+      Head Length: 0.3
+      Head Radius: 0.15
+    Covariance:
+      Value: false
+  - Angle Tolerance: 1.0
+    Class: rviz_default_plugins/Odometry
+    Covariance:
+      Value: false
+    Enabled: true
+    Keep: 200
+    Name: Track (localization)
+    Position Tolerance: 1.5
+    Shape:
+      Alpha: 1
+      Color: 52; 152; 219
+      Head Length: 0.3
+      Head Radius: 0.15
+      Shaft Length: 0.8
+      Shaft Radius: 0.06
+      Value: Arrow
+    Topic:
+      Value: /perception/localization/localization_node/odom
+      Depth: 5
+      Durability Policy: Volatile
+      History Policy: Keep Last
+      Reliability Policy: Reliable
+  - Class: rviz_common/Group
+    Name: Lidar
+    Enabled: true
+    Displays:
+    - Class: rviz_default_plugins/PointCloud2
+      Name: Raw (gz VLP-16)
+      Enabled: true
+      Topic:
+        Value: /rbb/sensors/lidars/lidar_sensor/points
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Best Effort
+      Style: Points
+      Size (Pixels): 3
+      Size (m): 0.05
+      Alpha: 1
+      Decay Time: 0
+      Position Transformer: XYZ
+      Use Fixed Frame: true
+      Queue Size: 10
+      Selectable: true
+      Color Transformer: AxisColor
+      Axis: Z
+      Use rainbow: true
+      Autocompute Value Bounds: true
+    - Class: rviz_default_plugins/PointCloud2
+      Name: Raw reliable (stack input)
+      Enabled: false
+      Topic:
+        Value: /rbb/sensors/lidars/lidar_sensor/points_reliable
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+      Style: Points
+      Size (Pixels): 3
+      Size (m): 0.05
+      Alpha: 1
+      Decay Time: 0
+      Position Transformer: XYZ
+      Use Fixed Frame: true
+      Queue Size: 10
+      Selectable: true
+      Color Transformer: AxisColor
+      Axis: Z
+      Use rainbow: true
+      Autocompute Value Bounds: true
+    - Class: rviz_default_plugins/PointCloud2
+      Name: Republish (filtered)
+      Enabled: true
+      Topic:
+        Value: /perception/lidar/republish
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+      Style: Points
+      Size (Pixels): 4
+      Size (m): 0.05
+      Alpha: 1
+      Decay Time: 0
+      Position Transformer: XYZ
+      Use Fixed Frame: true
+      Queue Size: 10
+      Selectable: true
+      Color Transformer: FlatColor
+      Color: 0; 255; 127
+    - Class: rviz_default_plugins/PointCloud2
+      Name: Republish docking
+      Enabled: true
+      Topic:
+        Value: /perception/lidar/republish/docking
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+      Style: Points
+      Size (Pixels): 3
+      Size (m): 0.05
+      Alpha: 1
+      Decay Time: 0
+      Position Transformer: XYZ
+      Use Fixed Frame: true
+      Queue Size: 10
+      Selectable: true
+      Color Transformer: FlatColor
+      Color: 255; 0; 255
+    - Class: rviz_default_plugins/PointCloud2
+      Name: Accumulated map
+      Enabled: true
+      Topic:
+        Value: /perception/lidar/accumulated_map
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+      Style: Points
+      Size (Pixels): 2
+      Size (m): 0.05
+      Alpha: 1
+      Decay Time: 0
+      Position Transformer: XYZ
+      Use Fixed Frame: true
+      Queue Size: 10
+      Selectable: true
+      Color Transformer: FlatColor
+      Color: 200; 200; 200
+    - Class: rviz_default_plugins/LaserScan
+      Name: Scan (gz)
+      Enabled: false
+      Topic:
+        Value: /rbb/sensors/lidars/lidar_sensor/scan
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Best Effort
+      Style: Points
+      Size (Pixels): 3
+      Alpha: 1
+      Color Transformer: FlatColor
+      Color: 255; 255; 0
+      Position Transformer: XYZ
+      Queue Size: 10
+      Selectable: true
+      Decay Time: 0
+      Use Fixed Frame: true
+    - Class: rviz_default_plugins/LaserScan
+      Name: Filtered scan
+      Enabled: false
+      Topic:
+        Value: /perception/lidar/filtered_scan
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+      Style: Points
+      Size (Pixels): 3
+      Alpha: 1
+      Color Transformer: FlatColor
+      Color: 0; 200; 255
+      Position Transformer: XYZ
+      Queue Size: 10
+      Selectable: true
+      Decay Time: 0
+      Use Fixed Frame: true
+    - Class: rviz_default_plugins/MarkerArray
+      Name: Clusters (base_scan)
+      Enabled: true
+      Topic:
+        Value: /lidar_clusters
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+      Namespaces: {}
+    - Class: rviz_default_plugins/MarkerArray
+      Name: Clusters (map, to GCS)
+      Enabled: true
+      Topic:
+        Value: /perception/lidar/clusters_map
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+      Namespaces: {}
+  - Class: rviz_common/Group
+    Name: Obstacle map
+    Enabled: true
+    Displays:
+    - Class: rviz_default_plugins/Map
+      Name: Costmap
+      Enabled: true
+      Topic:
+        Value: /perception/obstacle_map/costmap
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+      Update Topic:
+        Value: /perception/obstacle_map/costmap_updates
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+      Alpha: 0.5
+      Color Scheme: costmap
+      Draw Behind: true
+      Use Timestamp: false
+    - Class: rviz_default_plugins/PointCloud2
+      Name: Obstacle points (NeuPAN input)
+      Enabled: true
+      Topic:
+        Value: /perception/obstacle_map/points
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+      Style: Points
+      Size (Pixels): 5
+      Size (m): 0.05
+      Alpha: 1
+      Decay Time: 0
+      Position Transformer: XYZ
+      Use Fixed Frame: true
+      Queue Size: 10
+      Selectable: true
+      Color Transformer: FlatColor
+      Color: 255; 120; 0
+    - Class: rviz_default_plugins/PointCloud2
+      Name: Keep-out points
+      Enabled: true
+      Topic:
+        Value: /cognition/neupan/extra_points
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+      Style: Points
+      Size (Pixels): 5
+      Size (m): 0.05
+      Alpha: 1
+      Decay Time: 0
+      Position Transformer: XYZ
+      Use Fixed Frame: true
+      Queue Size: 10
+      Selectable: true
+      Color Transformer: FlatColor
+      Color: 255; 40; 40
+    - Class: rviz_default_plugins/MarkerArray
+      Name: Obstacle markers
+      Enabled: true
+      Topic:
+        Value: /perception/obstacle_map/markers
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+      Namespaces: {}
+  - Class: rviz_common/Group
+    Name: Planning
+    Enabled: true
+    Displays:
+    - Class: rviz_default_plugins/Path
+      Name: Global path (global planner)
+      Enabled: true
+      Topic:
+        Value: /cognition/decisioning/global_path
+        Depth: 1
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+      Line Style: Billboards
+      Line Width: 0.5
+      Color: 255; 200; 0
+      Alpha: 1
+      Buffer Length: 1
+      Offset:
+        X: 0
+        Y: 0
+        Z: 0.3
+      Pose Style: None
+      Head Diameter: 0.6
+      Head Length: 0.4
+      Shaft Diameter: 0.2
+      Shaft Length: 1.2
+      Pose Color: 255; 200; 0
+    - Class: rviz_default_plugins/Path
+      Name: NeuPAN reference
+      Enabled: true
+      Topic:
+        Value: /cognition/neupan/reference_path
+        Depth: 1
+        Durability Policy: Transient Local
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+      Line Style: Billboards
+      Line Width: 0.4
+      Color: 0; 170; 255
+      Alpha: 1
+      Buffer Length: 1
+      Offset:
+        X: 0
+        Y: 0
+        Z: 0.3
+      Pose Style: Arrows
+      Head Diameter: 0.6
+      Head Length: 0.4
+      Shaft Diameter: 0.2
+      Shaft Length: 1.2
+      Pose Color: 0; 170; 255
+    - Class: rviz_default_plugins/Path
+      Name: NeuPAN local plan
+      Enabled: true
+      Topic:
+        Value: /cognition/decisioning/planned_path
+        Depth: 1
+        Durability Policy: 0.35
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+      Line Style: Billboards
+      Line Width: 0.3
+      Color: 255; 50; 200
+      Alpha: 1
+      Buffer Length: 1
+      Offset:
+        X: 0
+        Y: 0
+        Z: 0.3
+      Pose Style: None
+      Head Diameter: 0.6
+      Head Length: 0.4
+      Shaft Diameter: 0.2
+      Shaft Length: 1.2
+      Pose Color: 255; 50; 200
+    - Class: rviz_default_plugins/Path
+      Name: Recorded path
+      Enabled: false
+      Topic:
+        Value: /path_asv
+        Depth: 1
+        Durability Policy: 0.15
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+      Line Style: Billboards
+      Line Width: 0.3
+      Color: 180; 180; 180
+      Alpha: 1
+      Buffer Length: 1
+      Offset:
+        X: 0
+        Y: 0
+        Z: 0.3
+      Pose Style: None
+      Head Diameter: 0.6
+      Head Length: 0.4
+      Shaft Diameter: 0.2
+      Shaft Length: 1.2
+      Pose Color: 180; 180; 180
+    - Class: rviz_default_plugins/Path
+      Name: Loaded path
+      Enabled: false
+      Topic:
+        Value: /loaded_path_asv
+        Depth: 1
+        Durability Policy: 0.15
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+      Line Style: Billboards
+      Line Width: 0.3
+      Color: 120; 120; 255
+      Alpha: 1
+      Buffer Length: 1
+      Offset:
+        X: 0
+        Y: 0
+        Z: 0.3
+      Pose Style: None
+      Head Diameter: 0.6
+      Head Length: 0.4
+      Shaft Diameter: 0.2
+      Shaft Length: 1.2
+      Pose Color: 120; 120; 255
+  - Class: rviz_default_plugins/Image
+    Name: PTZ RGB
+    Enabled: true
+    Topic:
+      Value: /rbb/sensors/cameras/ptz_rgb/image_raw
+      Depth: 2
+      Durability Policy: Volatile
+      History Policy: Keep Last
+      Reliability Policy: Best Effort
+    Normalize Range: true
+  Enabled: true
+  Global Options:
+    Background Color: 48; 48; 48
+    Fixed Frame: map
+    Frame Rate: 30
+  Name: root
+  Tools:
+  - Class: rviz_default_plugins/Interact
+    Hide Inactive Objects: true
+  - Class: rviz_default_plugins/MoveCamera
+  - Class: rviz_default_plugins/Select
+  - Class: rviz_default_plugins/FocusCamera
+  - Class: rviz_default_plugins/Measure
+    Line color: 128; 128; 0
+  Value: true
+  Views:
+    Current:
+      Class: rviz_default_plugins/TopDownOrtho
+      Name: Current View
+      Invert Z Axis: false
+      Near Clip Distance: 0.01
+      Value: TopDownOrtho (rviz_default_plugins)
+      Scale: 4
+      Angle: 0
+      X: 0
+      Y: 0
+      Target Frame: rbb/base_link
+    Saved: null
+Window Geometry:
+  Displays:
+    collapsed: false
+  Height: 1000
+  Width: 1600
+  X: 60
+  Y: 40
+  Hide Left Dock: false
+  Hide Right Dock: false
+  PTZ RGB:
+    collapsed: false
+  Views:
+    collapsed: false

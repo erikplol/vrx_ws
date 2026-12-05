@@ -1,0 +1,102 @@
+# ROS <-> Gazebo bridge for rbb.launch.xml (the only bridge it runs, so it
+# also carries /clock). Gazebo topics assume the spawn name "rbb".
+
+- topic_name: "/clock"
+  ros_type_name: "rosgraph_msgs/msg/Clock"
+  gz_type_name: "gz.msgs.Clock"
+  direction: GZ_TO_ROS
+
+# ------------------------------------------------------------- commands
+# Thrust [N]. Positive = ahead. Clamped to [-2500, 6000] by the model.
+- ros_topic_name: "/rbb/thrusters/main/thrust"
+  gz_topic_name: "/model/rbb/joint/propeller_joint/cmd_thrust"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "gz.msgs.Double"
+  direction: ROS_TO_GZ
+
+# Steering angle [rad], +/-1.0472 (60 deg). Positive = turn to PORT
+# (counter-clockwise from above, REP-103). Slews at ~60 deg/s.
+- ros_topic_name: "/rbb/thrusters/main/steer"
+  gz_topic_name: "/model/rbb/joint/engine_steer_joint/0/cmd_pos"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "gz.msgs.Double"
+  direction: ROS_TO_GZ
+
+# PTZ camera pan / tilt angle [rad], absolute. Pan: positive = LEFT
+# (counter-clockwise from above), continuous and NOT wrapped (6.2832 = one
+# turn left), slews at 100 deg/s. Tilt: positive = UP, -1.5708 to +1.5708,
+# slews at 60 deg/s.
+- ros_topic_name: "/rbb/ptz/pan/cmd"
+  gz_topic_name: "/model/rbb/joint/ptz_pan_joint/0/cmd_pos"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "gz.msgs.Double"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "/rbb/ptz/tilt/cmd"
+  gz_topic_name: "/model/rbb/joint/ptz_tilt_joint/0/cmd_pos"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "gz.msgs.Double"
+  direction: ROS_TO_GZ
+
+# ------------------------------------------------------------- feedback
+# Actual steering angle (engine_steer_joint) and propeller speed. The Gazebo
+# topic contains the WORLD name ("default" in open_water.sdf): change it if
+# you launch another world.
+- ros_topic_name: "/rbb/joint_states"
+  gz_topic_name: "/world/default/model/rbb/joint_state"
+  ros_type_name: "sensor_msgs/msg/JointState"
+  gz_type_name: "gz.msgs.Model"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/rbb/sensors/position/ground_truth_odometry"
+  gz_topic_name: "/model/rbb/odometry"
+  ros_type_name: "nav_msgs/msg/Odometry"
+  gz_type_name: "gz.msgs.Odometry"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/tf"
+  gz_topic_name: "/model/rbb/pose"
+  ros_type_name: "tf2_msgs/msg/TFMessage"
+  gz_type_name: "gz.msgs.Pose_V"
+  direction: GZ_TO_ROS
+
+# -------------------------------------------------------------- sensors
+- topic_name: "/rbb/sensors/imu/imu/data"
+  ros_type_name: "sensor_msgs/msg/Imu"
+  gz_type_name: "gz.msgs.IMU"
+  direction: GZ_TO_ROS
+
+- topic_name: "/rbb/magnetic_field"
+  ros_type_name: "sensor_msgs/msg/MagneticField"
+  gz_type_name: "gz.msgs.Magnetometer"
+  direction: GZ_TO_ROS
+
+- topic_name: "/rbb/sensors/gps/gps/fix"
+  ros_type_name: "sensor_msgs/msg/NavSatFix"
+  gz_type_name: "gz.msgs.NavSat"
+  direction: GZ_TO_ROS
+
+- topic_name: "/rbb/sensors/lidars/lidar_sensor/scan"
+  ros_type_name: "sensor_msgs/msg/LaserScan"
+  gz_type_name: "gz.msgs.LaserScan"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/rbb/sensors/lidars/lidar_sensor/points"
+  gz_topic_name: "/rbb/sensors/lidars/lidar_sensor/scan/points"
+  ros_type_name: "sensor_msgs/msg/PointCloud2"
+  gz_type_name: "gz.msgs.PointCloudPacked"
+  direction: GZ_TO_ROS
+
+# PTZ RGB camera (right pod). frame_id rbb/ptz_rgb_optical_frame, which
+# robot_state_publisher keeps up to date as the camera pans and tilts.
+- ros_topic_name: "/rbb/sensors/cameras/ptz_rgb/image_raw"
+  gz_topic_name: "/rbb/sensors/cameras/ptz_rgb/image_raw"
+  ros_type_name: "sensor_msgs/msg/Image"
+  gz_type_name: "gz.msgs.Image"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/rbb/sensors/cameras/ptz_rgb/camera_info"
+  gz_topic_name: "/rbb/sensors/cameras/ptz_rgb/camera_info"
+  ros_type_name: "sensor_msgs/msg/CameraInfo"
+  gz_type_name: "gz.msgs.CameraInfo"
+  direction: GZ_TO_ROS

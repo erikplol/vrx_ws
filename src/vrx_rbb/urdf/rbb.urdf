@@ -1,0 +1,144 @@
+<?xml version="1.0"?>
+<!--
+  The RBB 6.5 m for ROS: TF and RViz.
+
+  robot_state_publisher (rbb.launch.xml, frame_prefix "rbb/") publishes
+  every frame below from the joint angles on /rbb/joint_states, and serves
+  this file on /robot_description for RViz's RobotModel display. The
+  odom -> base_link transform comes from Gazebo's odometry, through the
+  bridge.
+
+  Kinematics and visuals only (no inertia or collision): the physics model
+  is config/rbb.sdf + models/rbb_6m5/model.sdf. Every pose and axis here
+  MUST match them.
+-->
+<robot name="rbb">
+  <material name="hull_dark"><color rgba="0.1 0.1 0.1 1"/></material>
+  <material name="prop_grey"><color rgba="0.7 0.7 0.7 1"/></material>
+  <material name="puck_grey"><color rgba="0.75 0.75 0.75 1"/></material>
+
+  <!-- Origin at the CG on the full-load waterline, +X bow, +Y port. -->
+  <link name="base_link">
+    <visual>
+      <!-- The hull GLB where Gazebo places it (model.sdf hull_visual).
+           No 90 deg roll here, unlike the SDF: RViz's mesh loader already
+           turns glTF's Y-up into Z-up, Gazebo's does not. Same for the
+           PTZ meshes below. -->
+      <origin xyz="-2.2 0 -0.4" rpy="0 0 0"/>
+      <geometry><mesh filename="package://vrx_rbb/models/rbb_6m5/meshes/rbb.visual.glb"/></geometry>
+    </visual>
+  </link>
+
+  <!-- ============================ outboard ============================ -->
+  <link name="engine_link">
+    <visual>
+      <origin xyz="-0.15 0 0.35"/>
+      <geometry><box size="0.6 0.5 0.7"/></geometry>
+      <material name="hull_dark"/>
+    </visual>
+    <visual>
+      <origin xyz="-0.2 0 -0.4"/>
+      <geometry><box size="0.25 0.12 0.9"/></geometry>
+      <material name="hull_dark"/>
+    </visual>
+  </link>
+  <!-- Positive = turn to port; see model.sdf. -->
+  <joint name="engine_steer_joint" type="revolute">
+    <parent link="base_link"/>
+    <child link="engine_link"/>
+    <origin xyz="-2.5 0 0.25"/>
+    <axis xyz="0 0 -1"/>
+    <limit lower="-1.0472" upper="1.0472" effort="5000" velocity="2.0"/>
+  </joint>
+  <link name="propeller_link">
+    <visual>
+      <origin rpy="0 1.5708 0"/>
+      <geometry><cylinder radius="0.18" length="0.08"/></geometry>
+      <material name="prop_grey"/>
+    </visual>
+  </link>
+  <joint name="propeller_joint" type="continuous">
+    <parent link="engine_link"/>
+    <child link="propeller_link"/>
+    <origin xyz="-0.25 0 -0.85"/>
+    <axis xyz="1 0 0"/>
+  </joint>
+
+  <!-- ============================= sensors ============================ -->
+  <link name="imu_link"/>
+  <joint name="imu_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="imu_link"/>
+    <origin xyz="0 0 0.3"/>
+  </joint>
+
+  <link name="gps_link"/>
+  <joint name="gps_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="gps_link"/>
+    <origin xyz="0.28 -0.5 2.18"/>
+  </joint>
+
+  <!-- VLP-16 hung under the T-top roof's front edge. -->
+  <link name="lidar_link">
+    <visual>
+      <origin xyz="0 0 -0.0019"/>
+      <geometry><cylinder radius="0.0515" length="0.0717"/></geometry>
+      <material name="puck_grey"/>
+    </visual>
+    <visual>
+      <origin xyz="-0.03 0 0.037"/>
+      <geometry><box size="0.13 0.10 0.006"/></geometry>
+      <material name="hull_dark"/>
+    </visual>
+  </link>
+  <joint name="lidar_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="lidar_link"/>
+    <origin xyz="0.75 0 2.010"/>
+  </joint>
+
+  <!-- ======================= PTZ (GSH-T300C) ========================== -->
+  <link name="ptz_pan_link">
+    <visual>
+      <origin xyz="-2.641 -0.015 -2.699" rpy="0 0 0"/>
+      <geometry><mesh filename="package://vrx_rbb/models/rbb_6m5/meshes/ptz_pan.glb"/></geometry>
+    </visual>
+  </link>
+  <!-- Positive = left; continuous. -->
+  <joint name="ptz_pan_joint" type="continuous">
+    <parent link="base_link"/>
+    <child link="ptz_pan_link"/>
+    <origin xyz="0.441 0.015 2.299"/>
+    <axis xyz="0 0 1"/>
+    <limit effort="50" velocity="1.75"/>
+  </joint>
+  <link name="ptz_tilt_link">
+    <visual>
+      <origin xyz="-2.641 -0.015 -2.790" rpy="0 0 0"/>
+      <geometry><mesh filename="package://vrx_rbb/models/rbb_6m5/meshes/ptz_tilt.glb"/></geometry>
+    </visual>
+  </link>
+  <!-- Positive = up. -->
+  <joint name="ptz_tilt_joint" type="revolute">
+    <parent link="ptz_pan_link"/>
+    <child link="ptz_tilt_link"/>
+    <origin xyz="0 0 0.091"/>
+    <axis xyz="0 -1 0"/>
+    <limit lower="-1.5708" upper="1.5708" effort="50" velocity="1.1"/>
+  </joint>
+  <link name="ptz_rgb_link"/>
+  <joint name="ptz_rgb_joint" type="fixed">
+    <parent link="ptz_tilt_link"/>
+    <child link="ptz_rgb_link"/>
+    <origin xyz="0.104 -0.1515 0"/>
+  </joint>
+  <!-- REP-103 optical frame (z forward, x right, y down): the image's
+       frame_id. -->
+  <link name="ptz_rgb_optical_frame"/>
+  <joint name="ptz_rgb_optical_joint" type="fixed">
+    <parent link="ptz_rgb_link"/>
+    <child link="ptz_rgb_optical_frame"/>
+    <origin rpy="-1.5708 0 -1.5708"/>
+  </joint>
+</robot>

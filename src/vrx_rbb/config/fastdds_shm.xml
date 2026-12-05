@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Fast DDS profile for the RBB launch: a 32 MB shared-memory segment
+  instead of the default ~0.5 MB.
+
+  The camera image (2.8 MB at 720p, 6.2 MB at 1080p) and the lidar cloud
+  (~1 MB) don't fit the default segment, so Fast DDS split them into UDP
+  fragments. With best-effort sensor QoS, one lost fragment loses the whole
+  frame: subscribers got ~5 of 25 camera frames/s and ~3 of 10 lidar
+  clouds/s. With this profile they get all of them, and the bridge
+  (inside the Gazebo process) stops burning CPU on fragmenting.
+
+  rbb.launch.xml sets FASTDDS_DEFAULT_PROFILES_FILE to this file for every
+  node it starts. Export the same variable in other terminals so your own
+  nodes get it too; without it they still work, but frames are lost.
+  UDP stays enabled for other machines.
+-->
+<profiles xmlns="http://www.eprosima.com/XMLSchemas/fastRTPS_Profiles">
+  <transport_descriptors>
+    <transport_descriptor>
+      <transport_id>shm_32mb</transport_id>
+      <type>SHM</type>
+      <segment_size>33554432</segment_size>
+      <maxMessageSize>33554432</maxMessageSize>
+    </transport_descriptor>
+    <transport_descriptor>
+      <transport_id>udp</transport_id>
+      <type>UDPv4</type>
+    </transport_descriptor>
+  </transport_descriptors>
+  <participant profile_name="rbb_default" is_default_profile="true">
+    <rtps>
+      <userTransports>
+        <transport_id>shm_32mb</transport_id>
+        <transport_id>udp</transport_id>
+      </userTransports>
+      <useBuiltinTransports>false</useBuiltinTransports>
+    </rtps>
+  </participant>
+</profiles>

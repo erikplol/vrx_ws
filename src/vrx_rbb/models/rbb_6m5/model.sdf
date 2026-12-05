@@ -1,0 +1,350 @@
+<?xml version="1.0"?>
+<sdf version="1.10">
+  <model name="rbb_6m5">
+    <!--
+      RBB 6.5 m (rigid buoyancy boat): monohull, rigid collar,
+      one 200 HP steerable outboard.
+
+      Particulars (GA-RA6 general arrangement):
+        LOA 6.5 m, breadth 2.9 m, hull height 0.6 m, design draft 0.4 m,
+        LWL 4.9 m, dry weight 1350 kg, full-load displacement 2275 kg,
+        max speed 30 kn (15.4 m/s), cruise 25 kn.
+
+      FRAME (base_link): +X = bow, +Y = port, +Z = up, i.e. REP-103 and the
+      usual Gazebo convention (unlike the BlueBoat, whose bow is at -X).
+      Origin: on the centreline at the centre of gravity / centre of
+      buoyancy, at the design waterline (z = 0 is the waterline at FULL
+      LOAD; the keel is at z = -0.4). The transom is at x = -2.2 (origin
+      2.2 m forward of it, ~39% of the hull length), the bow at x = +3.4 and
+      the collar nose at x = +3.6.
+
+      The origin MUST stay at the CG: vrx::SimpleHydrodynamics applies its
+      drag at the link origin, and with the origin 0.8 m ahead of the CG the
+      sway drag acted like a forward weathervane and the boat went into a
+      spontaneous 27 deg/s turn at full speed.
+
+      VISUAL: meshes/rbb.visual.glb, flattened from the designer's
+      "kemhan glb.glb" (see the hull visual below). The outboard is not in
+      that file, so the engine and propeller are still primitives. The mesh
+      is only for looks: buoyancy, drag and mass are the numbers below.
+
+      MASS is the 1350 kg dry weight: hull link 1325 kg (this INCLUDES
+      the ~230 kg outboard, lumped in) + engine link 20 + propeller 5.
+      For a loaded boat raise the hull <mass> (up to ~2250 for the 2275 kg
+      full load) and scale its inertia by the same factor; the buoyancy
+      below is sized for that.
+
+      KEEP THE HULL LINK'S CENTRE OF MASS AT THE ORIGIN (inertial pose
+      x = y = 0). Link::AddWorldForce, which vrx::Surface uses, applies the
+      force at the given offset from the link's CENTRE OF MASS, not its
+      origin, and SimpleHydrodynamics applies its drag at the centre of
+      mass. With the CoM 0.55 m forward of the origin the boat sat 2.8 deg
+      bow-up at rest. That is also why the outboard's mass is lumped into
+      the hull: a heavy engine link would pull the overall CG aft of the
+      hull CoM, and so aft of the buoyancy.
+    -->
+
+    <!-- ============================ Hull ============================ -->
+    <link name="base_link">
+      <inertial>
+        <!-- x, y must stay 0 (see the header). z: slightly below the
+             waterline, the outboard's weight up on the transom included. -->
+        <pose>0 0 -0.05 0 0 0</pose>
+        <mass>1325</mass>
+        <!-- Box approximation L 6.5 x W 2.9 x H 0.9, plus the outboard as a
+             210 kg point mass 2.6 m aft (+1420 on iyy and izz). Replace with
+             CAD values when available. -->
+        <inertia>
+          <ixx>1018</ixx>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
+          <iyy>6175</iyy>
+          <iyz>0</iyz>
+          <izz>7014</izz>
+        </inertia>
+      </inertial>
+
+      <!-- Hull, collar, T-top, sensors and bow mount. The GLB is glTF
+           Y-up, authored with the keel at y = 0, the transom at x = 0 and
+           the bow at +x, in metres. The pose rolls it +90 deg about X
+           (Y-up -> Z-up) and moves the transom to x = -2.2 and the keel to
+           z = -0.4.
+
+           rbb.visual.glb is "kemhan glb.glb" run through
+           tools/merge_glb.py (- -cell 0.006 - -drop velodyne): 2547 primitives -> 15,
+           180k -> 76k triangles (small dense parts simplified, large
+           single-sided CAD faces given a back side), and the
+           materials fixed so Gazebo does not draw them black. Regenerate it
+           with the same tool if the design changes (see README). -->
+      <visual name="hull_visual">
+        <pose>-2.2 0 -0.4 1.5708 0 0</pose>
+        <!-- Off: the CAD surfaces self-shadow with diagonal "shadow acne"
+             stripes in Gazebo's renderer, and the shadow pass doubles the
+             cost of drawing the mesh. -->
+        <cast_shadows>false</cast_shadows>
+        <geometry>
+          <mesh>
+            <uri>model://rbb_6m5/meshes/rbb.visual.glb</uri>
+          </mesh>
+        </geometry>
+      </visual>
+
+      <!-- Collision is for contact with other objects only; buoyancy comes
+           from the Surface plugins below, not from this shape. Box around
+           hull and collar: x -2.6 (collar tail) to +3.6 (collar nose),
+           z -0.4 (keel) to +0.87 (collar top). -->
+      <collision name="hull_collision">
+        <pose>0.5 0 0.235 0 0 0</pose>
+        <geometry><box><size>6.2 2.9 1.27</size></box></geometry>
+      </collision>
+    </link>
+
+    <!-- ===================== Outboard (steering) ===================== -->
+    <!-- Steering pivot on the transom bracket. The engine link yaws about
+         the vertical; the propeller hangs off it, so the thrust vector
+         turns with the engine. -->
+    <link name="engine_link">
+      <pose>-2.5 0 0.25 0 0 0</pose>
+      <inertial>
+        <!-- Steering inertia only: the outboard's weight is lumped into
+             base_link (see the header). izz ~ a 230 kg outboard turning
+             about its pivot. -->
+        <pose>-0.1 0 0 0 0 0</pose>
+        <mass>20</mass>
+        <inertia>
+          <ixx>6.5</ixx>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
+          <iyy>7.0</iyy>
+          <iyz>0</iyz>
+          <izz>12</izz>
+        </inertia>
+      </inertial>
+      <visual name="powerhead_visual">
+        <pose>-0.15 0 0.35 0 0 0</pose>
+        <geometry><box><size>0.6 0.5 0.7</size></box></geometry>
+        <material>
+          <ambient>0.1 0.1 0.1 1</ambient>
+          <diffuse>0.1 0.1 0.1 1</diffuse>
+        </material>
+      </visual>
+      <visual name="leg_visual">
+        <pose>-0.2 0 -0.4 0 0 0</pose>
+        <geometry><box><size>0.25 0.12 0.9</size></box></geometry>
+        <material>
+          <ambient>0.1 0.1 0.1 1</ambient>
+          <diffuse>0.1 0.1 0.1 1</diffuse>
+        </material>
+      </visual>
+    </link>
+
+    <!-- Positive angle = boat turns to PORT (counter-clockwise from above,
+         REP-103 positive yaw). Physically: positive rotates the engine
+         clockwise, pointing the thrust to starboard-ahead, which pushes the
+         stern to starboard and swings the bow to port. Range +/-60 deg. -->
+    <joint name="engine_steer_joint" type="revolute">
+      <parent>base_link</parent>
+      <child>engine_link</child>
+      <axis>
+        <xyz>0 0 -1</xyz>
+        <limit>
+          <lower>-1.0472</lower>
+          <upper>1.0472</upper>
+          <effort>5000</effort>
+          <velocity>2.0</velocity>
+        </limit>
+        <dynamics>
+          <damping>50</damping>
+        </dynamics>
+      </axis>
+    </joint>
+
+    <!-- ========================= Propeller ========================== -->
+    <link name="propeller_link">
+      <!-- 0.25 m aft of the pivot, 0.85 m below it: z -0.6 in base_link,
+           0.2 m below the keel. -->
+      <pose relative_to="engine_link">-0.25 0 -0.85 0 0 0</pose>
+      <inertial>
+        <mass>5</mass>
+        <inertia>
+          <ixx>0.081</ixx>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
+          <iyy>0.045</iyy>
+          <iyz>0</iyz>
+          <izz>0.045</izz>
+        </inertia>
+      </inertial>
+      <visual name="propeller_visual">
+        <pose>0 0 0 0 1.5708 0</pose>
+        <geometry><cylinder><radius>0.18</radius><length>0.08</length></cylinder></geometry>
+        <material>
+          <ambient>0.7 0.7 0.7 1</ambient>
+          <diffuse>0.7 0.7 0.7 1</diffuse>
+        </material>
+      </visual>
+    </link>
+
+    <joint name="propeller_joint" type="revolute">
+      <parent>engine_link</parent>
+      <child>propeller_link</child>
+      <axis>
+        <!-- Bow is +X, so a positive cmd_thrust drives the boat ahead. -->
+        <xyz>1 0 0</xyz>
+        <limit>
+          <effort>1000</effort>
+          <velocity>1000</velocity>
+        </limit>
+        <dynamics>
+          <friction>0.05</friction>
+          <damping>0.05</damping>
+        </dynamics>
+      </axis>
+    </joint>
+
+    <!-- ========================== Buoyancy ========================== -->
+    <!-- The Surface plugin treats each hull as a horizontal half-cylinder.
+         A monohull on one centreline cylinder would have almost no roll
+         stiffness, so the V-hull is represented by two virtual hulls at
+         y = +/-0.6 m.
+
+         Sizing (seawater 1025 kg/m^3, length = LWL 4.9 m, radius 0.55 m):
+           full load 2275 kg -> points 0.317 m deep, so the points sit at
+                                z = -0.317 and the boat floats at the 0.4 m
+                                design draft (base_link z = 0 at waterline)
+           dry 1350 kg       -> points 0.219 m deep, boat rides ~0.10 m higher
+           reserve           -> 4773 kg fully immersed, ~2x full load
+         Three points per hull at the centres of three equal 1.63 m
+         segments of the waterline (x -2.45 to +2.45), giving a centre of
+         buoyancy at the origin. -->
+    <plugin filename="vrx-surface-system" name="vrx::Surface">
+      <link_name>base_link</link_name>
+      <hull_length>4.9</hull_length>
+      <hull_radius>0.55</hull_radius>
+      <fluid_level>0</fluid_level>
+      <fluid_density>1025</fluid_density>
+      <points>
+        <point>1.633 0.6 -0.317</point>
+        <point>0.0 0.6 -0.317</point>
+        <point>-1.633 0.6 -0.317</point>
+      </points>
+    </plugin>
+
+    <plugin filename="vrx-surface-system" name="vrx::Surface">
+      <link_name>base_link</link_name>
+      <hull_length>4.9</hull_length>
+      <hull_radius>0.55</hull_radius>
+      <fluid_level>0</fluid_level>
+      <fluid_density>1025</fluid_density>
+      <points>
+        <point>1.633 -0.6 -0.317</point>
+        <point>0.0 -0.6 -0.317</point>
+        <point>-1.633 -0.6 -0.317</point>
+      </points>
+    </plugin>
+
+    <!-- ======================= Hydrodynamics ======================== -->
+    <!-- Fossen displacement-hull drag. It does NOT model planing lift or
+         trim, so speed/heading/turn response can be tuned to match the real
+         boat, but pitch and heave at speed will not be realistic.
+
+         Surge: xU*u + xUU*u|u| = 100*15.43 + 18.4*15.43^2 = 5920 N; the
+         other ~80 N of the 6000 N max thrust goes to the lift foils'
+         induced drag, so full throttle settles at ~30 kn (tested).
+         Heave/roll/pitch damping are set to ~0.3 of critical for the
+         buoyancy stiffness above. Added mass is left at 0 (as on the WAM-V
+         and BlueBoat): the added-mass Coriolis terms make the yaw unstable
+         at speed. -->
+    <plugin filename="vrx-simple-hydrodynamics-system" name="vrx::SimpleHydrodynamics">
+      <link_name>base_link</link_name>
+      <xDotU>0.0</xDotU>
+      <yDotV>0.0</yDotV>
+      <nDotR>0.0</nDotR>
+      <xU>100.0</xU>
+      <xUU>18.4</xUU>
+      <yV>500.0</yV>
+      <yVV>1000.0</yVV>
+      <zW>6000.0</zW>
+      <kP>4000.0</kP>
+      <kPP>2000.0</kPP>
+      <mQ>15000.0</mQ>
+      <mQQ>5000.0</mQQ>
+      <nR>4000.0</nR>
+      <nRR>20000.0</nRR>
+    </plugin>
+
+    <!-- ================== Lateral lift (directional) ================== -->
+    <!-- SimpleHydrodynamics has no speed-dependent side force, so on its
+         own the hull skids and does not track. Two LiftDrag foils (water
+         density) supply it:
+
+         Outboard gearcase: vertical foil on the engine link, ~0.15 m^2,
+         ~2.75 m aft of the CG. It turns with the engine, so it also acts as
+         the rudder. This is what keeps the boat running straight.
+
+         Hull keel: low-aspect-ratio V-bottom side force at the CG. Resists
+         sideslip at speed without adding a yaw moment.
+
+         cda is 0 so neither foil changes the surge drag / top speed. -->
+    <plugin filename="gz-sim-lift-drag-system" name="gz::sim::systems::LiftDrag">
+      <link_name>engine_link</link_name>
+      <air_density>1025</air_density>
+      <cla>3.0</cla>
+      <cda>0.0</cda>
+      <alpha_stall>0.35</alpha_stall>
+      <cla_stall>0.0</cla_stall>
+      <cda_stall>0.0</cda_stall>
+      <area>0.15</area>
+      <cp>-0.25 0 -0.7</cp>
+      <forward>1 0 0</forward>
+      <upward>0 1 0</upward>
+    </plugin>
+
+    <plugin filename="gz-sim-lift-drag-system" name="gz::sim::systems::LiftDrag">
+      <link_name>base_link</link_name>
+      <air_density>1025</air_density>
+      <cla>0.5</cla>
+      <cda>0.0</cda>
+      <alpha_stall>0.35</alpha_stall>
+      <cla_stall>0.0</cla_stall>
+      <cda_stall>0.0</cda_stall>
+      <area>1.5</area>
+      <cp>0 0 -0.2</cp>
+      <forward>1 0 0</forward>
+      <upward>0 1 0</upward>
+    </plugin>
+
+    <!-- ========================= Propulsion ========================= -->
+    <!-- Thrust command [N] on /model/<name>/joint/propeller_joint/cmd_thrust.
+         The plugin delivers the commanded thrust at any speed (no power
+         curve), so the limit is the thrust that balances drag at 30 kn:
+         200 HP = 149 kW, x ~0.6 propulsive efficiency / 15.4 m/s ~ 6 kN.
+         Reverse is limited to ~40%. -->
+    <plugin filename="gz-sim-thruster-system" name="gz::sim::systems::Thruster">
+      <joint_name>propeller_joint</joint_name>
+      <thrust_coefficient>0.004</thrust_coefficient>
+      <fluid_density>1025</fluid_density>
+      <propeller_diameter>0.36</propeller_diameter>
+      <velocity_control>true</velocity_control>
+      <max_thrust_cmd>6000</max_thrust_cmd>
+      <min_thrust_cmd>-2500</min_thrust_cmd>
+    </plugin>
+
+    <!-- Steering angle [rad] on the default topic
+         /model/<name>/joint/engine_steer_joint/0/cmd_pos (left default so it
+         follows the spawn name). Velocity-command mode with cmd_max =
+         1.05 rad/s gives a ~60 deg/s slew, like hydraulic steering: lock to
+         lock in ~2 s. -->
+    <plugin filename="gz-sim-joint-position-controller-system"
+            name="gz::sim::systems::JointPositionController">
+      <joint_name>engine_steer_joint</joint_name>
+      <use_velocity_commands>true</use_velocity_commands>
+      <p_gain>5.0</p_gain>
+      <i_gain>0</i_gain>
+      <d_gain>0</d_gain>
+      <cmd_max>1.05</cmd_max>
+      <cmd_min>-1.05</cmd_min>
+    </plugin>
+
+  </model>
+</sdf>

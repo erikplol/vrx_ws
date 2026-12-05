@@ -1,0 +1,97 @@
+<launch>
+
+  <!-- One RBB 6.5 m on open water, driveable from ROS 2. Mirrors
+       vrx_bringup/launch/blueboat.launch.xml:
+
+         1. Gazebo server (+ GUI unless gazebo_gui:=false)
+         2. Sea state, applied once the world is up
+         3. The RBB (config/rbb.sdf: model + odometry + IMU + GPS + VLP-16
+            lidar + PTZ camera)
+         4. robot_state_publisher (urdf/rbb.urdf): every boat frame (sensors,
+            outboard, moving PTZ) on TF, and /robot_description for RViz
+         5. ROS <-> Gazebo bridge (config/rbb_bridge.yaml)
+         6. RViz (rviz/rbb.rviz) unless rviz:=false
+         7. the control panel (scripts/rbb_control_gui.py) unless
+            control_gui:=false
+
+         ros2 launch vrx_rbb rbb.launch.xml
+         ros2 launch vrx_rbb rbb.launch.xml sea_state:=3
+         ros2 topic pub -r 10 /rbb/thrusters/main/thrust std_msgs/msg/Float64 '{data: 3000.0}'
+         ros2 topic pub -r 10 /rbb/thrusters/main/steer  std_msgs/msg/Float64 '{data: 0.3}'
+         ros2 topic echo /rbb/sensors/position/ground_truth_odometry
+         ros2 topic pub -1 /rbb/ptz/pan/cmd  std_msgs/msg/Float64 '{data: 0.5}'
+         ros2 topic pub -1 /rbb/ptz/tilt/cmd std_msgs/msg/Float64 '{data: -0.2}'
+         ros2 run rqt_image_view rqt_image_view /rbb/sensors/cameras/ptz_rgb/image_raw -->
+
+  <arg name="world" default="$(find-pkg-share vrx_rbb)/worlds/rbb_ocean.sdf" description="World SDF: absolute path, or a file name on GZ_SIM_RESOURCE_PATH (e.g. open_water.sdf). The default runs at 1x real time"/>
+  <arg name="sea_state" default="5" description="WMO sea state 0-9 applied at startup (0 = flat water); -1 keeps the world file's own wave settings"/>
+  <arg name="use_composition" default="true" description="Run the server and bridge as composable nodes in one container"/>
+  <arg name="gazebo_gui" default="true" description="Launch Gazebo GUI"/>
+  <arg name="rviz" default="true" description="Launch RViz with rviz/rbb.rviz"/>
+  <arg name="control_gui" default="true" description="Launch the thrust/steering/PTZ control panel"/>
+  <arg name="camera_width" default="1280" description="PTZ RGB image width; the real camera is 1920 (1080p), which slows the sim a lot"/>
+  <arg name="camera_height" default="720" description="PTZ RGB image height; the real camera is 1080"/>
+  <arg name="paused" default="false" description="Start the server paused (press play in the GUI to begin)"/>
+  <arg name="x" default="0.0" description="Spawn X [m]"/>
+  <arg name="y" default="0.0" description="Spawn Y [m]"/>
+  <arg name="z" default="0.3" description="Spawn Z [m]; slightly above the water so it settles"/>
+  <arg name="yaw" default="0.0" description="Spawn yaw [rad]; the bow is at +X"/>
+
+  <!-- Large shared-memory transport so camera images and lidar clouds
+       arrive whole; see config/fastdds_shm.xml. Applies to every node
+       below. -->
+  <set_env name="FASTDDS_DEFAULT_PROFILES_FILE" value="$(find-pkg-share vrx_rbb)/config/fastdds_shm.xml"/>
+
+  <gz_server
+      world_sdf_file="$(var world)"
+      container_name="ros_gz_container"
+      create_own_container="true"
+      use_composition="$(var use_composition)"
+      unless="$(var paused)">
+  </gz_server>
+
+  <executable cmd="gz sim -s $(var world)" output="screen" if="$(var paused)"/>
+
+  <executable cmd="gz sim -g" output="screen" if="$(var gazebo_gui)"/>
+
+  <executable output="screen" name="set_sea_state"
+      if="$(eval '$(var sea_state) >= 0')"
+      cmd="bash $(find-pkg-share vrx_bringup)/launch/set_sea_state.bash $(var sea_state)"/>
+
+  <!-- -name must match the topics in rbb_bridge.yaml. The SDF is passed
+       as a parameter so the camera resolution can be swapped in; the sed
+       patterns MUST match the defaults in config/rbb.sdf. -->
+  <node pkg="ros_gz_sim" exec="create" output="screen"
+        args="-param rbb_sdf
+              -name rbb
+              -x $(var x) -y $(var y) -z $(var z) -Y $(var yaw)">
+    <param name="rbb_sdf" type="str" value="$(command 'sed -e s,&lt;width&gt;1280&lt;/width&gt;,&lt;width&gt;$(var camera_width)&lt;/width&gt;, -e s,&lt;height&gt;720&lt;/height&gt;,&lt;height&gt;$(var camera_height)&lt;/height&gt;, $(find-pkg-share vrx_rbb)/config/rbb.sdf')"/>
+  </node>
+
+  <!-- All boat frames from the joint angles on /rbb/joint_states; also
+       serves /robot_description (RViz). urdf/rbb.urdf MUST match the link
+       poses in config/rbb.sdf and models/rbb_6m5/model.sdf. -->
+  <node pkg="robot_state_publisher" exec="robot_state_publisher" name="rbb_state_publisher">
+    <param name="robot_description" type="str" value="$(command 'cat $(find-pkg-share vrx_rbb)/urdf/rbb.urdf')"/>
+    <param name="frame_prefix" value="rbb/"/>
+    <param name="use_sim_time" value="true"/>
+    <remap from="joint_states" to="/rbb/joint_states"/>
+  </node>
+
+  <ros_gz_bridge
+      bridge_name="rbb_bridge"
+      config_file="$(find-pkg-share vrx_rbb)/config/rbb_bridge.yaml"
+      container_name="ros_gz_container"
+      create_own_container="$(var paused)"
+      use_composition="$(var use_composition)">
+  </ros_gz_bridge>
+
+  <node pkg="rviz2" exec="rviz2" name="rviz" output="log" if="$(var rviz)"
+        args="-d $(find-pkg-share vrx_rbb)/rviz/rbb.rviz">
+    <param name="use_sim_time" value="true"/>
+  </node>
+
+  <node pkg="vrx_rbb" exec="rbb_control_gui" name="rbb_control_gui" output="log"
+        if="$(var control_gui)"/>
+
+</launch>
